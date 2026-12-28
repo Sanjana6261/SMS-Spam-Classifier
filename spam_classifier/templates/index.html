@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMS Spam Classifier</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #dce3e8;
+      --panel: #ffffff;
+      --paper: #f6f3ea;
+      --safe: #14845b;
+      --safe-soft: #e7f6ef;
+      --danger: #c93445;
+      --danger-soft: #fdecef;
+      --amber: #b7791f;
+      --amber-soft: #fff5d6;
+      --cyan: #0e7490;
+      --cyan-soft: #dff6fb;
+      --shadow: 0 18px 45px rgba(17, 24, 39, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      width: 100%;
+    }
+
+    .topbar {
+      height: 68px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(17,24,39,0.08);
+      background: rgba(255,255,255,0.82);
+      backdrop-filter: blur(18px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      width: 100%;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: #fff;
+      background: linear-gradient(135deg, #111827, #0e7490);
+      box-shadow: 0 12px 24px rgba(14,116,144,0.24);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .brand-subtitle {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .action-btn {
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-btn.dark {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      min-height: calc(100vh - 68px);
+      width: 100%;
+    }
+
+    .compose {
+      border-right: 1px solid rgba(17,24,39,0.08);
+      background: rgba(255,255,255,0.72);
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .section-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .compose-title {
+      font-size: 28px;
+      line-height: 1.05;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .compose-copy {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .import-btn,
+    .submit-btn,
+    .mode-btn,
+    .filter-btn {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .submit-btn {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      margin-top: 10px;
+    }
+
+    .mode-switch,
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .mode-btn,
+    .filter-btn {
+      min-height: 36px;
+      font-size: 12px;
+      background: rgba(255,255,255,0.76);
+    }
+
+    .mode-btn.active,
+    .filter-btn.active {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 168px;
+      margin-top: 10px;
+      padding: 14px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      line-height: 1.6;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 4px rgba(14,116,144,0.11);
+    }
+
+    .typing-meter {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 9px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .example-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 22px;
+    }
+
+    .example-btn {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.72);
+      border-radius: 8px;
+      padding: 11px 12px;
+      text-align: left;
+      color: #374151;
+      font-size: 12px;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+
+    .example-btn:hover {
+      border-color: var(--cyan);
+      background: #fff;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .stat-tile {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .stat-name {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .desk {
+      min-width: 0;
+      padding: 24px;
+      overflow-y: auto;
+      width: 100%;
+    }
+
+    .overview-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(130px, 0.5fr));
+      gap: 12px;
+      margin-bottom: 18px;
+      width: 100%;
+    }
+
+    .insight-panel {
+      background: rgba(255,255,255,0.86);
+      border: 1px solid rgba(17,24,39,0.08);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .insight-panel.hero {
+      background: #111827;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .insight-panel.hero::after {
+      content: "";
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      right: -70px;
+      top: -70px;
+      border: 34px solid rgba(255,255,255,0.08);
+      border-radius: 999px;
+    }
+
+    .panel-kicker {
+      color: rgba(255,255,255,0.64);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 9px;
+    }
+
+    .hero h1 {
+      max-width: 620px;
+      font-size: 29px;
+      line-height: 1.1;
+      letter-spacing: 0;
+      margin-bottom: 9px;
+    }
+
+    .hero p {
+      max-width: 620px;
+      color: rgba(255,255,255,0.72);
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    .mini-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 25px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .mini-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .mini-note {
+      margin-top: 10px;
+      color: #4b5563;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .empty-state {
+      min-height: 410px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed rgba(17,24,39,0.16);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.54);
+    }
+
+    .empty-state i {
+      color: var(--cyan);
+      font-size: 42px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state h2 {
+      color: var(--ink);
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .result-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .message-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 290px;
+      gap: 14px;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid rgba(17,24,39,0.08);
+      border-left: 5px solid var(--safe);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+      width: 100%;
+    }
+
+    .message-card.spam { border-left-color: var(--danger); }
+
+    .message-main {
+      min-width: 0;
+    }
+
+    .message-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 13px;
+    }
+
+    .message-text {
+      color: #293241;
+      font-size: 14px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .message-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .badge.spam {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .badge.ham {
+      color: var(--safe);
+      background: var(--safe-soft);
+    }
+
+    .summary {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      color: #4b5563;
+      font-size: 13px;
+      line-height: 1.55;
+      margin-bottom: 13px;
+    }
+
+    .storyline {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 13px;
+    }
+
+    .story-step {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      color: #455160;
+      font-size: 12px;
+      line-height: 1.5;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .story-step i {
+      color: var(--cyan);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .prob-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 13px;
+    }
+
+    .prob-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .prob-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .track {
+      height: 7px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #edf2f7;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: inherit;
+    }
+
+    .fill.spam { background: var(--danger); }
+    .fill.ham { background: var(--safe); }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: #7c4a03;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .chip.quiet {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 13px;
+    }
+
+    .small-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #374151;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .small-action.active {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .small-action.danger {
+      color: var(--danger);
+      border-color: #f3c2c9;
+      background: var(--danger-soft);
+    }
+
+    .delete-chip {
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      border: 1px solid #f3c2c9;
+      background: var(--danger-soft);
+      color: var(--danger);
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .delete-chip:hover {
+      border-color: var(--danger);
+      background: #fff;
+    }
+
+    .rewrite-box {
+      margin-top: 13px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fffdf7;
+      color: #4b5563;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .rewrite-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--amber);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .side-panel {
+      display: grid;
+      gap: 10px;
+    }
+
+    .risk-dial {
+      background: #111827;
+      color: #fff;
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .risk-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .risk-tier {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .privacy-score {
+      font-family: 'JetBrains Mono', monospace;
+      color: #a7f3d0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .trust-score {
+      font-family: 'JetBrains Mono', monospace;
+      color: #a5b4fc;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .side-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 13px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .metric {
+      padding: 9px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+    }
+
+    .metric-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .metric-name {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .box-title {
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 9px;
+    }
+
+    .clue-list,
+    .playbook {
+      display: grid;
+      gap: 7px;
+    }
+
+    .clue,
+    .playbook li {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #4b5563;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .clue-word {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .clue-score {
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+
+    .footer-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .hidden-by-filter {
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: min(350px, calc(100vw - 44px));
+      padding: 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--safe);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      z-index: 50;
+    }
+
+    .toast.spam { border-left-color: var(--danger); }
+    .toast.hidden { display: none; }
+
+    .toast-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      font-size: 22px;
+    }
+
+    .toast.spam .toast-icon {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .toast-title {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .toast-copy {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .url-risk {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      margin-left: 4px;
+    }
+
+    .url-risk.high { background: #fee2e2; color: #b91c1c; }
+    .url-risk.medium { background: #fef3c7; color: #b45309; }
+    .url-risk.safe { background: #e7f6ef; color: #14845b; }
+
+    @media (max-width: 980px) {
+      .workspace,
+      .message-card,
+      .overview-band {
+        grid-template-columns: 1fr;
+      }
+
+      .compose {
+        border-right: 0;
+        border-bottom: 1px solid rgba(17,24,39,0.08);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        height: auto;
+        min-height: 68px;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px;
+      }
+
+      .top-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .action-btn {
+        width: 100%;
+      }
+
+      .compose,
+      .desk {
+        padding: 16px;
+      }
+
+      .prob-grid,
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .message-top,
+      .footer-meta {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <i class="ti ti-shield-search"></i>
+        </div>
+        <div>
+          <div class="brand-title">SMS Spam Classifier</div>
+          <div class="brand-subtitle">Spam detection with threat clues, privacy score, trust score and safety actions</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        {% if messages %}
+        <a href="/clear" class="action-btn">
+          <i class="ti ti-trash"></i>
+          Clear
+        </a>
+        <a href="/export" class="action-btn dark">
+          <i class="ti ti-download"></i>
+          Export CSV
+        </a>
+        {% endif %}
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="compose">
+        <div class="section-label">Live analyzer</div>
+        <h1 class="compose-title">Paste a message. Get the whole risk story.</h1>
+        <p class="compose-copy">This version does more than say spam or ham: it explains suspicious signals, important model words, privacy risk, trust score and what action to take next.</p>
+
+        <form method="POST">
+          <input type="hidden" name="scan_mode" id="scanMode" value="single">
+          <input type="file" id="fileInput" accept=".txt" hidden>
+
+          <button type="button" id="importBtn" class="import-btn">
+            <i class="ti ti-upload"></i>
+            Import TXT Message
+          </button>
+
+          <textarea name="message" id="messageBox" placeholder="Paste or type an SMS to analyze"></textarea>
+
+          <div class="typing-meter">
+            <span id="charCount">0 chars</span>
+            <span id="wordCount">0 words</span>
+          </div>
+
+          <div class="mode-switch">
+            <button type="button" class="mode-btn active" data-mode="single">
+              <i class="ti ti-message"></i>
+              Single
+            </button>
+            <button type="button" class="mode-btn" data-mode="batch">
+              <i class="ti ti-list-search"></i>
+              Batch lines
+            </button>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            <i class="ti ti-radar"></i>
+            Run Threat Scan
+          </button>
+        </form>
+
+        <div class="example-grid">
+          <div class="section-label">Try examples</div>
+          <button type="button" class="example-btn" data-example="Congratulations! You won a cash prize of ₹5,00,000. Claim now at http://bit.ly/reward2026 before it expires today.">Prize scam with urgent link</button>
+          <button type="button" class="example-btn" data-example="Your bank account has been suspended. Verify KYC immediately by calling +91 98765 43210.">Account threat with phone callback</button>
+          <button type="button" class="example-btn" data-example="Congratulations! You won a cash prize. Claim now at http://bit.ly/reward before it expires.&#10;Your OTP is 883921. Share it now to unlock account verification.&#10;Hi, your appointment is confirmed for 4 PM today. Please reach the clinic 10 minutes early.">Batch demo: 3 messages</button>
+          <button type="button" class="example-btn" data-example="Hi, your appointment is confirmed for 4 PM today. Please reach the clinic 10 minutes early.">Normal appointment message</button>
+        </div>
+
+        {% if messages %}
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-value">{{ messages | length }}</div>
+            <div class="stat-name">Scans</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-value">{{ messages | selectattr('label','equalto','Spam') | list | length }}</div>
+            <div class="stat-name">Spam found</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-value">{{ messages | sum(attribute='signal_count') }}</div>
+            <div class="stat-name">Signals</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-value">{{ messages[-1].privacy_score if messages else 0 }}</div>
+            <div class="stat-name">Latest privacy</div>
+          </div>
+        </div>
+        {% endif %}
+      </aside>
+
+      <main class="desk">
+        <section class="overview-band">
+          <div class="insight-panel hero">
+            <div class="panel-kicker">Project upgrade</div>
+            <h1>Explainable SMS security, not just a prediction label.</h1>
+            <p>The interface now behaves like a mini investigation desk: it separates model confidence from human-readable scam evidence and gives a practical safety playbook.</p>
+          </div>
+          <div class="insight-panel">
+            <div class="mini-value">{{ messages | length if messages else 0 }}</div>
+            <div class="mini-label">Total scans</div>
+          </div>
+          <div class="insight-panel">
+            <div class="mini-value">{{ messages | selectattr('label','equalto','Spam') | list | length if messages else 0 }}</div>
+            <div class="mini-label">Spam alerts</div>
+          </div>
+          <div class="insight-panel">
+            <div class="mini-value">{{ messages[-1].risk_tier if messages else 'Idle' }}</div>
+            <div class="mini-label">Current tier</div>
+            <div class="mini-note">
+              {% if messages %}
+                {{ messages[-1].tier_note }}
+              {% else %}
+                Run a scan to calculate the latest SMS risk level.
+              {% endif %}
+            </div>
+          </div>
+        </section>
+
+        {% if messages %}
+        <div class="filter-bar">
+          <button type="button" class="filter-btn active" data-filter="all">
+            <i class="ti ti-layout-grid"></i>
+            All
+          </button>
+          <button type="button" class="filter-btn" data-filter="spam">
+            <i class="ti ti-alert-triangle"></i>
+            Spam
+          </button>
+          <button type="button" class="filter-btn" data-filter="ham">
+            <i class="ti ti-shield-check"></i>
+            Ham
+          </button>
+          <button type="button" class="filter-btn" data-filter="risky">
+            <i class="ti ti-fingerprint"></i>
+            Risky
+          </button>
+        </div>
+        <section class="result-stack">
+          {% for item in messages | reverse %}
+          <article class="message-card {{ 'spam' if item.label == 'Spam' else 'ham' }}" data-label="{{ item.label | lower }}" data-tier="{{ item.risk_tier | lower }}">
+            <div class="message-main">
+              <div class="message-top">
+                <p class="message-text">{{ item.text }}</p>
+                <div class="message-controls">
+                  <span class="badge {{ 'spam' if item.label == 'Spam' else 'ham' }}">
+                    <i class="ti {{ 'ti-alert-triangle' if item.label == 'Spam' else 'ti-circle-check' }}"></i>
+                    {{ item.label }}
+                  </span>
+                  <a class="delete-chip" href="/delete/{{ item.scan_id }}" title="Delete this message" aria-label="Delete this message">
+                    <i class="ti ti-trash"></i>
+                  </a>
+                </div>
+              </div>
+
+              <div class="summary">{{ item.summary }}</div>
+
+              <!-- Category Fix - Prominently shown -->
+              <p style="margin: 10px 0 12px 0; font-weight: 700; font-size: 13px;">
+                <strong>Category:</strong> 
+                <span style="color: #e74c3c; background: #fdecef; padding: 2px 8px; border-radius: 999px;">
+                  {{ item.get('category', 'Normal Message') }}
+                </span>
+              </p>
+
+              <div class="storyline">
+                {% for step in item.storyline %}
+                <div class="story-step">
+                  <i class="ti ti-route"></i>
+                  <span>{{ step }}</span>
+                </div>
+                {% endfor %}
+              </div>
+
+              <div class="prob-grid">
+                <div class="prob-box">
+                  <div class="prob-head">
+                    <span>Spam probability</span>
+                    <span>{{ item.spam_prob }}%</span>
+                  </div>
+                  <div class="track">
+                    <div class="fill spam" style="width: {{ item.spam_prob }}%;"></div>
+                  </div>
+                </div>
+                <div class="prob-box">
+                  <div class="prob-head">
+                    <span>Ham probability</span>
+                    <span>{{ item.ham_prob }}%</span>
+                  </div>
+                  <div class="track">
+                    <div class="fill ham" style="width: {{ item.ham_prob }}%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="chips">
+                {% if item.signals %}
+                  {% for signal in item.signals %}
+                  <span class="chip" title="{{ signal.reason }}">
+                    <i class="ti ti-scan"></i>
+                    {{ signal.name }}
+                  </span>
+                  {% endfor %}
+                {% else %}
+                  <span class="chip quiet">
+                    <i class="ti ti-shield-check"></i>
+                    No major scam signals
+                  </span>
+                {% endif %}
+              </div>
+
+              {% if item.rewrite != item.text %}
+              <div class="rewrite-box">
+                <div class="rewrite-label">
+                  <i class="ti ti-eraser"></i>
+                  Safe preview
+                </div>
+                {{ item.rewrite }}
+              </div>
+              {% endif %}
+
+              <div class="card-actions">
+                <a class="small-action" href="/report/{{ item.scan_id }}">
+                  <i class="ti ti-file-analytics"></i>
+                  Report
+                </a>
+                <a class="small-action {{ 'active' if item.feedback == 'correct' else '' }}" href="/feedback/{{ item.scan_id }}/correct">
+                  <i class="ti ti-thumb-up"></i>
+                  Correct
+                </a>
+                <a class="small-action {{ 'active' if item.feedback == 'wrong' else '' }}" href="/feedback/{{ item.scan_id }}/wrong">
+                  <i class="ti ti-thumb-down"></i>
+                  Wrong
+                </a>
+                <a class="small-action {{ 'active' if item.feedback == 'actually_spam' else '' }}" href="/feedback/{{ item.scan_id }}/actually_spam">
+                  <i class="ti ti-alert-triangle"></i>
+                  Actually spam
+                </a>
+                <a class="small-action {{ 'active' if item.feedback == 'actually_safe' else '' }}" href="/feedback/{{ item.scan_id }}/actually_safe">
+                  <i class="ti ti-shield-check"></i>
+                  Actually safe
+                </a>
+              </div>
+
+              <div class="footer-meta">
+                <span>{{ item.timestamp }}</span>
+                <span>ID {{ item.fingerprint }}</span>
+                <span>{{ item.word_count }} words / {{ item.char_count }} chars</span>
+              </div>
+            </div>
+
+            <aside class="side-panel">
+              <div class="risk-dial">
+                <div class="risk-row">
+                  <div>
+                    <div class="panel-kicker">Risk tier</div>
+                    <div class="risk-tier">{{ item.risk_tier }}</div>
+                  </div>
+                  <div>
+                    <div class="panel-kicker">Privacy</div>
+                    <div class="privacy-score">{{ item.privacy_score }}</div>
+                  </div>
+                  <div>
+                    <div class="panel-kicker">Trust</div>
+                    <div class="trust-score">{{ item.trust_score }}</div>
+                  </div>
+                </div>
+                <div class="track">
+                  <div class="fill ham" style="width: {{ item.privacy_score }}%;"></div>
+                </div>
+              </div>
+
+              <div class="side-box">
+                <div class="box-title">Forensic metrics</div>
+                <div class="metric-grid">
+                  <div class="metric">
+                    <div class="metric-value">{{ item.metrics.links }}</div>
+                    <div class="metric-name">Links</div>
+                  </div>
+                  <div class="metric">
+                    <div class="metric-value">{{ item.metrics.phones }}</div>
+                    <div class="metric-name">Phones</div>
+                  </div>
+                  <div class="metric">
+                    <div class="metric-value">{{ item.metrics.digit_ratio }}%</div>
+                    <div class="metric-name">Digits</div>
+                  </div>
+                  <div class="metric">
+                    <div class="metric-value">{{ item.metrics.uppercase_ratio }}%</div>
+                    <div class="metric-name">Caps</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="side-box">
+                <div class="box-title">Model clue words</div>
+                <div class="clue-list">
+                  {% if item.clues %}
+                    {% for clue in item.clues %}
+                    <div class="clue">
+                      <span class="clue-word">{{ clue.word }}</span>
+                      <span class="clue-score">{{ clue.leans }} {{ clue.score }}</span>
+                    </div>
+                    {% endfor %}
+                  {% else %}
+                    <div class="clue">No strong clue words found.</div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="side-box">
+                <div class="box-title">Safety playbook</div>
+                <ul class="playbook">
+                  {% for step in item.playbook %}
+                  <li>
+                    <span>{{ step }}</span>
+                    <i class="ti ti-check"></i>
+                  </li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </aside>
+          </article>
+          {% endfor %}
+        </section>
+        {% else %}
+        <section class="empty-state">
+          <div>
+            <i class="ti ti-message-search"></i>
+            <h2>No scans yet</h2>
+            <p>Run your first scan to reveal threat signals, model clues, and a safety playbook.</p>
+          </div>
+        </section>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+
+  <div id="resultToast" class="toast hidden" role="status" aria-live="polite">
+    <div class="toast-icon" id="toastIcon">
+      <i class="ti ti-radar"></i>
+    </div>
+    <div>
+      <div class="toast-title" id="toastTitle">Scan complete</div>
+      <div class="toast-copy" id="toastCopy">Threat profile generated.</div>
+    </div>
+  </div>
+
+  <script>
+    const importBtn = document.getElementById("importBtn");
+    const fileInput = document.getElementById("fileInput");
+    const messageBox = document.getElementById("messageBox");
+    const charCount = document.getElementById("charCount");
+    const wordCount = document.getElementById("wordCount");
+    const scanMode = document.getElementById("scanMode");
+
+    function updateMeter() {
+      const text = messageBox.value.trim();
+      charCount.innerText = `${messageBox.value.length} chars`;
+      wordCount.innerText = `${text ? text.split(/\s+/).length : 0} words`;
+    }
+
+    importBtn.addEventListener("click", () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (readerEvent) => {
+        messageBox.value = readerEvent.target.result;
+        updateMeter();
+      };
+      reader.readAsText(file);
+    });
+
+    document.querySelectorAll("[data-example]").forEach((button) => {
+      button.addEventListener("click", () => {
+        messageBox.value = button.dataset.example;
+        messageBox.focus();
+        updateMeter();
+      });
+    });
+
+    document.querySelectorAll("[data-mode]").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("[data-mode]").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+        scanMode.value = button.dataset.mode;
+        messageBox.placeholder = button.dataset.mode === "batch"
+          ? "Paste one SMS per line. The app will scan up to 25 messages."
+          : "Paste or type an SMS to analyze";
+      });
+    });
+
+    document.querySelectorAll("[data-filter]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const filter = button.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+
+        document.querySelectorAll(".message-card").forEach((card) => {
+          const label = card.dataset.label;
+          const tier = card.dataset.tier;
+          const show = filter === "all"
+            || filter === label
+            || (filter === "risky" && ["critical", "elevated", "watch"].includes(tier));
+
+          card.classList.toggle("hidden-by-filter", !show);
+        });
+      });
+    });
+
+    messageBox.addEventListener("input", updateMeter);
+    updateMeter();
+
+    {% if messages and messages|length > 0 %}
+    const latestMessage = {
+      label: {{ messages[-1].label | tojson }},
+      spamProb: {{ messages[-1].spam_prob | tojson }},
+      hamProb: {{ messages[-1].ham_prob | tojson }},
+      riskTier: {{ messages[-1].risk_tier | tojson }},
+      summary: {{ messages[-1].summary | tojson }}
+    };
+
+    const toast = document.getElementById("resultToast");
+    const toastIcon = document.getElementById("toastIcon");
+    const toastTitle = document.getElementById("toastTitle");
+    const toastCopy = document.getElementById("toastCopy");
+
+    toast.classList.remove("hidden", "spam");
+
+    if (latestMessage.label === "Spam") {
+      toast.classList.add("spam");
+      toastIcon.innerHTML = '<i class="ti ti-alert-triangle"></i>';
+      toastTitle.innerText = `Spam alert: ${latestMessage.riskTier}`;
+      toastCopy.innerText = latestMessage.summary;
+    } else {
+      toastIcon.innerHTML = '<i class="ti ti-shield-check"></i>';
+      toastTitle.innerText = "Safe message scan";
+      toastCopy.innerText = latestMessage.summary;
+    }
+
+    setTimeout(() => {
+      toast.classList.add("hidden");
+    }, 4200);
+    {% endif %}
+  </script>
+</body>
+</html>
